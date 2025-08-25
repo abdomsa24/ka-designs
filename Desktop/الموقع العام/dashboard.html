@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة التحكم - موقع الفضاء</title>
+  <style>
+    body, html {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+    }
+    #stars {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -1;
+      background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
+    }
+    .main-content {
+      position: relative;
+      z-index: 1;
+      color: white;
+      text-align: center;
+      padding-top: 40px;
+    }
+    .form-group { margin-bottom: 15px; }
+    .card {
+      border: 1px solid #fff;
+      border-radius: 10px;
+      padding: 0;
+      margin: 10px;
+      display: inline-block;
+      width: 320px;
+      height: 400px;
+      text-align: center;
+      background: rgba(30,40,60,0.7);
+      color: #fff;
+      box-shadow: 0 0 10px #000a;
+      position: relative;
+      overflow: hidden;
+    }
+    .card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 10px 10px 0 0;
+      display: block;
+    }
+    .card .delete-btn {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: #c00;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      padding: 6px 12px;
+      font-size: 1em;
+      cursor: pointer;
+      z-index: 2;
+      opacity: 0.85;
+      transition: opacity 0.2s;
+    }
+    .card .delete-btn:hover {
+      opacity: 1;
+    }
+    .card h3 {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      margin: 0;
+      padding: 10px 0;
+      background: rgba(30,40,60,0.8);
+      border-radius: 0 0 10px 10px;
+      font-size: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stars"></canvas>
+  <div class="main-content">
+    <h2>إضافة منتج</h2>
+    <div>
+      <div class="form-group">
+        <label>اسم المنتج:</label>
+        <input type="text" id="name">
+      </div>
+      <div class="form-group">
+        <label>صورة المنتج:</label>
+        <input type="file" id="image" accept="image/*">
+      </div>
+      <button onclick="addProduct()">إضافة</button>
+    </div>
+    <h2>المنتجات</h2>
+    <div id="products"></div>
+  </div>
+  <script>
+    // خلفية النجوم
+    const canvas = document.getElementById('stars');
+    const ctx = canvas.getContext('2d');
+    let w, h;
+    function resize() {
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w;
+      canvas.height = h;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    // نجوم
+    const numStars = 200;
+    const stars = [];
+    for (let i = 0; i < numStars; i++) {
+      stars.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 1.5 + 0.5,
+        dx: (Math.random() - 0.5) * 0.1,
+        dy: (Math.random() - 0.5) * 0.1
+      });
+    }
+    function drawStars() {
+      ctx.clearRect(0, 0, w, h);
+      for (let star of stars) {
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.r, 0, 2 * Math.PI);
+        ctx.fillStyle = 'white';
+        ctx.globalAlpha = Math.random() * 0.5 + 0.5;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        star.x += star.dx;
+        star.y += star.dy;
+        if (star.x < 0) star.x = w;
+        if (star.x > w) star.x = 0;
+        if (star.y < 0) star.y = h;
+        if (star.y > h) star.y = 0;
+      }
+      requestAnimationFrame(drawStars);
+    }
+    drawStars();
+    // كود المنتجات
+    const productsContainer = document.getElementById("products");
+    window.onload = function() {
+      const savedProducts = JSON.parse(localStorage.getItem("products")) || [];
+      productsContainer.innerHTML = "";
+      savedProducts.forEach((product, i) => renderProduct(product.name, product.image, i));
+    };
+    function addProduct() {
+      const name = document.getElementById("name").value;
+      const file = document.getElementById("image").files[0];
+      if (!name || !file) {
+        alert("من فضلك أدخل الاسم واختر صورة");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const image = e.target.result;
+        const savedProducts = JSON.parse(localStorage.getItem("products")) || [];
+        savedProducts.push({ name, image });
+        localStorage.setItem("products", JSON.stringify(savedProducts));
+        productsContainer.innerHTML = "";
+        savedProducts.forEach((product, i) => renderProduct(product.name, product.image, i));
+      };
+      reader.readAsDataURL(file);
+    }
+    function renderProduct(name, image, index) {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <button class="delete-btn" onclick="deleteProduct(${index})">مسح</button>
+        <img src="${image}" alt="صورة المنتج">
+        <h3>${name}</h3>
+      `;
+      productsContainer.appendChild(card);
+    }
+    function deleteProduct(index) {
+      let savedProducts = JSON.parse(localStorage.getItem("products")) || [];
+      if (index > -1) {
+        savedProducts.splice(index, 1);
+        localStorage.setItem("products", JSON.stringify(savedProducts));
+        productsContainer.innerHTML = "";
+        savedProducts.forEach((product, i) => renderProduct(product.name, product.image, i));
+      }
+    }
+  </script>
+</body>
+</html>
